@@ -9,8 +9,6 @@
   
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-  
-  <!-- Firebase -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
@@ -22,6 +20,7 @@
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
     .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900">
@@ -29,15 +28,15 @@
   
   <script>
     // ===== CONFIGURAÇÃO FIREBASE - SUBSTITUA COM SEUS DADOS =====
-	const firebaseConfig = {
-	  apiKey: "AIzaSyBkJuPif6BqtHEeAmE3wpQeNNkbG5OMilo",
-	  authDomain: "beerstack-pro.firebaseapp.com",
-	  projectId: "beerstack-pro",
-	  storageBucket: "beerstack-pro.firebasestorage.app",
-	  messagingSenderId: "1009255572699",
-	  appId: "1:1009255572699:web:f4b983373aaa0fc14558fe",
+    const firebaseConfig = {
+      apiKey: "AIzaSyBkJuPif6BqtHEeAmE3wpQeNNkbG5OMilo",
+      authDomain: "beerstack-pro.firebaseapp.com",
+      projectId: "beerstack-pro",
+      storageBucket: "beerstack-pro.firebasestorage.app",
+      messagingSenderId: "1009255572699",
+      appId: "1:1009255572699:web:f4b983373aaa0fc14558fe",
 	  measurementId: "G-4NR5ZJ7PW8"
-	};
+    };
 
     // Inicializa Firebase
     firebase.initializeApp(firebaseConfig);
@@ -55,7 +54,7 @@
     let saleKegID = '';
     let saleCustomer = '';
     let foundKeg = null;
-    let currentUser = 'vendedor1'; // Identifica cada dispositivo
+    let currentUser = 'vendedor1';
 
     function $(id) { return document.getElementById(id); }
     
@@ -63,7 +62,7 @@
       if (!val) return false;
       const s = String(val).toUpperCase().trim();
       if (s === '' || s.length < 2) return false;
-      const forbidden = ['BARRIL','ID','TAMANHO','DATA','LITRO','PATRIMÔNIO','PILSEN','IPA','RED','ENTRADA','SAIDA','VOLTANDO','FABRICA','AGOSTO','SETEMBRO','OUTUBRO','DEVOLUCAO','CLIENTE'];
+      const forbidden = ['BARRIL','ID','TAMANHO','DATA','LITRO','PATRIMONIO','PILSEN','IPA','RED','ENTRADA','SAIDA','VOLTANDO','FABRICA','AGOSTO','SETEMBRO','OUTUBRO','DEVOLUCAO','CLIENTE'];
       if (forbidden.includes(s)) return false;
       if (s.includes('BARRIL DE') || s.includes('BARRIL 30') || s.includes('BARRIL 50')) return false;
       return true;
@@ -77,7 +76,7 @@
       const id30Idx = headers.findIndex(h => h.includes('ID 30 L') || h === 'ID 30L');
       const id50Idx = headers.findIndex(h => h.includes('ID 50 L') || h === 'ID 50L');
       const id15Idx = headers.findIndex(h => h.includes('ID 15 L') || h === 'ID 15L');
-      const patrimonioIdx = headers.findIndex(h => h.includes('PATRIMÔNIO') || h === 'BARRIL' || h === 'ID');
+      const patrimonioIdx = headers.findIndex(h => h.includes('PATRIMONIO') || h === 'BARRIL' || h === 'ID');
       const tipoIdx = headers.findIndex(h => h.includes('TIPO') || h.includes('CHOPE'));
       const tamanhoIdx = headers.findIndex(h => h.includes('TAMANHO') || h.includes('LITRO'));
       const dataIdx = headers.findIndex(h => h.includes('DATA'));
@@ -110,112 +109,100 @@
       return processed;
     }
 
-    // ===== ESCUTAR MUDANÇAS EM TEMPO REAL =====
-    function setupRealtimeListeners() {
-      // Escuta dados principais
-      db.collection('brewery').doc('inventory').onSnapshot((doc) => {
-        if (doc.exists) {
-          multiData = doc.data().sheets || {};
-          if (state === 'ready') renderApp();
-        }
-      });
-
-      // Escuta vendas
-      db.collection('sales').orderBy('timestamp', 'desc').onSnapshot((snapshot) => {
-        sales = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (state === 'ready') renderApp();
-      });
-    }
-
-    // ===== RENDERIZAÇÃO =====
     function render() {
       const app = $('app');
       
       if (state === 'upload') {
-        app.innerHTML = `
-          <div class="min-h-screen bg-slate-100 font-sans text-slate-900">
-            <div class="max-w-6xl mx-auto px-6 py-12 md:py-20">
-              <div class="text-center mb-16">
-                <div class="inline-flex p-5 bg-slate-900 text-white rounded-[2rem] mb-8 shadow-2xl">
-                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-amber-400">
-                    <path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/>
-                  </svg>
-                </div>
-                <h1 class="text-5xl md:text-7xl font-black text-slate-900 mb-6 tracking-tighter leading-none italic uppercase">
-                  BEERSTACK <span class="text-indigo-600">PRO</span>
-                </h1>
-                <p class="text-xl text-slate-500 mb-12 max-w-2xl mx-auto font-medium">
-                  ERP Cervejeiro com sincronização em tempo real via Firebase
-                </p>
+        renderUpload(app);
+      } else if (state === 'analyzing') {
+        renderAnalyzing(app);
+      } else if (state === 'ready') {
+        renderApp();
+      }
+    }
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  <div class="lg:col-span-2 flex flex-col gap-4">
-                    <div class="flex-1 bg-white p-4 rounded-[2.5rem] shadow-xl border border-slate-100 overflow-hidden group hover:shadow-2xl transition-all duration-300">
-                      <label class="flex flex-col items-center justify-center py-24 border-4 border-dashed border-slate-100 rounded-[2rem] cursor-pointer hover:bg-indigo-50/50 hover:border-indigo-200 transition-all h-full">
-                        <div class="w-24 h-24 bg-indigo-600 rounded-3xl flex items-center justify-center text-white mb-6 group-hover:rotate-6 transition-transform shadow-lg shadow-indigo-200">
-                          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-                          </svg>
-                        </div>
-                        <span class="text-3xl font-black text-slate-900 tracking-tight">Importar Planilha Excel</span>
-                        <p class="text-slate-400 mt-2 font-bold px-10">Sincroniza automaticamente com todos os dispositivos</p>
-                        <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv" />
-                      </label>
-                    </div>
-                    <button onclick="loadDemoData()" class="flex items-center justify-center gap-3 bg-slate-900 text-white p-6 rounded-[1.5rem] font-black hover:bg-slate-800 transition-all shadow-xl active:scale-95 border-2 border-slate-900 hover:border-amber-400">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-amber-400">
-                        <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
-                      </svg>
-                      Testar com Dados de Exemplo
-                    </button>
+    function renderUpload(app) {
+      app.innerHTML = `
+        <div class="min-h-screen bg-slate-100 font-sans text-slate-900">
+          <div class="max-w-6xl mx-auto px-6 py-12 md:py-20">
+            <div class="text-center mb-16">
+              <div class="inline-flex p-5 bg-slate-900 text-white rounded-[2rem] mb-8 shadow-2xl">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-amber-400">
+                  <path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/>
+                </svg>
+              </div>
+              <h1 class="text-5xl md:text-7xl font-black text-slate-900 mb-6 tracking-tighter leading-none italic uppercase">
+                BEERSTACK <span class="text-indigo-600">PRO</span>
+              </h1>
+              <p class="text-xl text-slate-500 mb-12 max-w-2xl mx-auto font-medium">
+                ERP Cervejeiro com sincronização em tempo real via Firebase
+              </p>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 flex flex-col gap-4">
+                  <div class="flex-1 bg-white p-4 rounded-[2.5rem] shadow-xl border border-slate-100 overflow-hidden group hover:shadow-2xl transition-all duration-300">
+                    <label class="flex flex-col items-center justify-center py-24 border-4 border-dashed border-slate-100 rounded-[2rem] cursor-pointer hover:bg-indigo-50/50 hover:border-indigo-200 transition-all h-full">
+                      <div class="w-24 h-24 bg-indigo-600 rounded-3xl flex items-center justify-center text-white mb-6 group-hover:rotate-6 transition-transform shadow-lg shadow-indigo-200">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                      </div>
+                      <span class="text-3xl font-black text-slate-900 tracking-tight">Importar Planilha Excel</span>
+                      <p class="text-slate-400 mt-2 font-bold px-10">Sincroniza automaticamente com todos os dispositivos</p>
+                      <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv" />
+                    </label>
                   </div>
+                  <button onclick="loadDemoData()" class="flex items-center justify-center gap-3 bg-slate-900 text-white p-6 rounded-[1.5rem] font-black hover:bg-slate-800 transition-all shadow-xl active:scale-95 border-2 border-slate-900 hover:border-amber-400">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-amber-400">
+                      <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
+                    </svg>
+                    Testar com Dados de Exemplo
+                  </button>
+                </div>
 
-                  <div class="bg-white rounded-[2.5rem] p-10 flex flex-col items-center justify-center shadow-xl border border-slate-100 relative overflow-hidden">
-                    <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-                    <div class="w-full text-center z-10">
-                      <div class="inline-flex items-center gap-2 bg-emerald-50 px-4 py-2 rounded-full mb-8 text-[10px] font-black uppercase tracking-widest text-emerald-600">
-                        <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                        Online
-                      </div>
-                      <h3 class="text-2xl font-black mb-4 text-slate-900 leading-tight">Sincronização Ativa</h3>
-                      <div class="bg-slate-50 p-6 rounded-3xl inline-block shadow-inner mb-6 border border-slate-100">
-                        <div class="w-40 h-40 bg-indigo-100 rounded-2xl flex items-center justify-center">
-                          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2">
-                            <path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/>
-                          </svg>
-                        </div>
-                      </div>
-                      <p class="text-xs text-slate-400 font-bold mb-4">Dados sincronizados em tempo real</p>
-                      <button onclick="enterWithoutUpload()" class="w-full bg-slate-100 text-slate-600 p-4 rounded-2xl font-black text-sm hover:bg-slate-200 transition-colors">
-                        Entrar sem importar (usar dados existentes)
-                      </button>
+                <div class="bg-white rounded-[2.5rem] p-10 flex flex-col items-center justify-center shadow-xl border border-slate-100 relative overflow-hidden">
+                  <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+                  <div class="w-full text-center z-10">
+                    <div class="inline-flex items-center gap-2 bg-emerald-50 px-4 py-2 rounded-full mb-8 text-[10px] font-black uppercase tracking-widest text-emerald-600">
+                      <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                      Online
                     </div>
+                    <h3 class="text-2xl font-black mb-4 text-slate-900 leading-tight">Sincronização Ativa</h3>
+                    <div class="bg-slate-50 p-6 rounded-3xl inline-block shadow-inner mb-6 border border-slate-100">
+                      <div class="w-40 h-40 bg-indigo-100 rounded-2xl flex items-center justify-center">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2">
+                          <path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <p class="text-xs text-slate-400 font-bold mb-4">Dados sincronizados em tempo real</p>
+                    <button onclick="enterWithoutUpload()" class="w-full bg-slate-100 text-slate-600 p-4 rounded-2xl font-black text-sm hover:bg-slate-200 transition-colors">
+                      Entrar sem importar
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        `;
-        
-        $('fileInput').addEventListener('change', handleFileUpload);
-        
-      } else if (state === 'analyzing') {
-        app.innerHTML = `
-          <div class="min-h-screen flex flex-col items-center justify-center bg-white text-slate-900 p-10">
-            <div class="relative mb-12">
-              <div class="w-32 h-32 border-[12px] border-slate-50 border-t-indigo-600 rounded-full animate-spin"></div>
-              <svg class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-indigo-600" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/>
-              </svg>
-            </div>
-            <h2 class="text-5xl font-black mb-4 tracking-tighter">Sincronizando</h2>
-            <p class="text-slate-400 text-xl text-center max-w-md font-bold">Enviando para a nuvem...</p>
+        </div>
+      `;
+      
+      $('fileInput').addEventListener('change', handleFileUpload);
+    }
+
+    function renderAnalyzing(app) {
+      app.innerHTML = `
+        <div class="min-h-screen flex flex-col items-center justify-center bg-white text-slate-900 p-10">
+          <div class="relative mb-12">
+            <div class="w-32 h-32 border-[12px] border-slate-50 border-t-indigo-600 rounded-full animate-spin"></div>
+            <svg class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-indigo-600" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/>
+            </svg>
           </div>
-        `;
-        
-      } else if (state === 'ready') {
-        renderApp();
-      }
+          <h2 class="text-5xl font-black mb-4 tracking-tighter">Sincronizando</h2>
+          <p class="text-slate-400 text-xl text-center max-w-md font-bold">Enviando para a nuvem...</p>
+        </div>
+      `;
     }
 
     function renderApp() {
@@ -234,73 +221,507 @@
       let content = '';
       
       if (selectedPosition) {
-        const list = multiData[selectedPosition] || [];
-        content = `
-          <div class="space-y-4 pb-32 animate-slide-in">
-            <div class="flex items-center gap-4 mb-2">
-              <button onclick="selectedPosition = null; renderApp();" class="p-3 bg-white shadow-sm border border-slate-100 rounded-2xl active:scale-90 transition-transform">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-              </button>
-              <div>
-                <h2 class="text-2xl font-black text-slate-900 tracking-tighter uppercase italic">${selectedPosition}</h2>
-                <p class="text-[10px] font-black text-indigo-500 uppercase tracking-widest leading-none">${list.length} Barris Carregados</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 gap-3">
-              ${list.map(k => `
-                <div class="bg-white p-5 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5">
-                  <div class="w-14 h-14 bg-indigo-50 rounded-2xl flex flex-col items-center justify-center text-indigo-600 shrink-0 border border-indigo-100">
-                    <span class="text-[11px] font-black leading-none mb-1">${k['TAMANHO'] || '30L'}</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/></svg>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <p class="font-black text-slate-900 text-xl leading-none mb-2 tracking-tighter uppercase">${k['BARRIL']}</p>
-                    <div class="flex flex-wrap gap-2">
-                      <span class="text-[9px] font-black bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full uppercase italic">${k['TIPO'] || 'PILSEN'}</span>
-                      ${k['CLIENTE'] ? `<span class="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-full uppercase flex items-center gap-1 border border-indigo-100"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${k['CLIENTE']}</span>` : ''}
-                    </div>
-                  </div>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-200"><path d="m9 18 6-6-6-6"/></svg>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
+        content = renderPositionList(selectedPosition);
       } else if (activeModule === 'dashboard') {
-        content = `
-          <div class="space-y-6 pb-24 animate-fade-in">
-            <div class="grid grid-cols-2 gap-4">
-              ${renderStatCard('Câmara Fria', stats.coldRoom, 'indigo', 'CAMERA FRIA', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>')}
-              ${renderStatCard('Gaiola (Devol)', stats.cage, 'emerald', 'GAIOLA', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>')}
-              ${renderStatCard('Fábrica', stats.factory, 'slate', 'RETORNO FABRICA', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5"/><path d="M14 17h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>')}
-              ${renderStatCard('Vendas Total', stats.totalSales, 'amber', null, '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>', 'sales')}
+        content = renderDashboard(stats);
+      } else if (activeModule === 'inventory') {
+        content = renderInventory(inventory);
+      } else if (activeModule === 'sales') {
+        content = renderSales();
+      }
+
+      const app = $('app');
+      app.innerHTML = `
+        <div class="h-screen w-full flex flex-col bg-slate-50 relative overflow-hidden font-sans">
+          <header class="shrink-0 bg-white/95 backdrop-blur-md border-b border-slate-100 px-6 py-7 flex items-center justify-between shadow-sm z-50">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="goHome()">
+              <div class="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-indigo-100 rotate-[-5deg] hover:rotate-0 transition-transform">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/>
+                </svg>
+              </div>
+              <span class="font-black tracking-tighter text-xl text-slate-900 italic uppercase">BEERSTACK <span class="text-indigo-600">PRO</span></span>
             </div>
-            
-            <div class="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden shadow-2xl border-b-[6px] border-indigo-600">
-              <div class="relative z-10">
-                <h4 class="font-black text-2xl mb-1 tracking-tighter uppercase italic">LOGÍSTICA BEERSTACK</h4>
-                <p class="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-6 italic">Ações Rápidas de Terminal</p>
-                <div class="space-y-3">
-                  <button onclick="startScanner()" class="w-full flex items-center gap-3 text-[11px] font-black bg-indigo-600 hover:bg-indigo-500 p-4 rounded-2xl border border-white/20 active:scale-[0.98] transition-transform">
-                    <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-                    </div>
-                    ESCANEAR BARRIL (SAÍDA)
-                  </button>
-                  <button onclick="openSaleModal()" class="w-full flex items-center gap-3 text-[11px] font-black bg-white/5 hover:bg-white/10 p-4 rounded-2xl border border-white/10 active:scale-[0.98] transition-transform">
-                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    </div>
-                    NOVA VENDA MANUAL
-                  </button>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+              <button onclick="toggleMenu()" class="w-10 h-10 flex items-center justify-center text-slate-600 bg-slate-50 border border-slate-100 rounded-2xl active:scale-90 transition-transform">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <main class="flex-1 overflow-y-auto p-6 bg-slate-50 pb-24 scrollbar-hide">
+            ${content}
+          </main>
+
+          <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-slate-200 px-8 py-4 flex items-center justify-between z-40 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+            ${renderTab('dashboard', 'Início', '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>')}
+            ${renderTab('inventory', 'Patrimônio', '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>')}
+            ${renderTab('kegs', 'Mapa', '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>')}
+            ${renderTab('sales', 'Vendas', '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>')}
+          </nav>
+        </div>
+      `;
+    }
+
+    function renderPositionList(position) {
+      const list = multiData[position] || [];
+      return `
+        <div class="space-y-4 pb-32 animate-slide-in">
+          <div class="flex items-center gap-4 mb-2">
+            <button onclick="selectedPosition = null; renderApp();" class="p-3 bg-white shadow-sm border border-slate-100 rounded-2xl active:scale-90 transition-transform">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </button>
+            <div>
+              <h2 class="text-2xl font-black text-slate-900 tracking-tighter uppercase italic">${position}</h2>
+              <p class="text-[10px] font-black text-indigo-500 uppercase tracking-widest leading-none">${list.length} Barris Carregados</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            ${list.map(k => `
+              <div class="bg-white p-5 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5">
+                <div class="w-14 h-14 bg-indigo-50 rounded-2xl flex flex-col items-center justify-center text-indigo-600 shrink-0 border border-indigo-100">
+                  <span class="text-[11px] font-black leading-none mb-1">${k['TAMANHO'] || '30L'}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 10h-4"/><path d="M17 14h-4"/><path d="M17 6h-4"/><path d="M13 18V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v15"/><path d="M7 10v11"/><path d="M5 10v11"/><path d="M3 10v11"/><path d="M5 21h6"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="font-black text-slate-900 text-xl leading-none mb-2 tracking-tighter uppercase">${k['BARRIL']}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <span class="text-[9px] font-black bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full uppercase italic">${k['TIPO'] || 'PILSEN'}</span>
+                    ${k['CLIENTE'] ? `<span class="text-[9px] font-black bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-full uppercase flex items-center gap-1 border border-indigo-100"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${k['CLIENTE']}</span>` : ''}
+                  </div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-200"><path d="m9 18 6-6-6-6"/></svg>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard(stats) {
+      return `
+        <div class="space-y-6 pb-24 animate-fade-in">
+          <div class="grid grid-cols-2 gap-4">
+            ${renderStatCard('Câmara Fria', stats.coldRoom, 'indigo', 'CAMERA FRIA', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>')}
+            ${renderStatCard('Gaiola (Devol)', stats.cage, 'emerald', 'GAIOLA', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>')}
+            ${renderStatCard('Fábrica', stats.factory, 'slate', 'RETORNO FABRICA', '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5"/><path d="M14 17h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>')}
+            ${renderStatCard('Vendas Total', stats.totalSales, 'amber', null, '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>', 'sales')}
+          </div>
+          
+          <div class="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden shadow-2xl border-b-[6px] border-indigo-600">
+            <div class="relative z-10">
+              <h4 class="font-black text-2xl mb-1 tracking-tighter uppercase italic">LOGÍSTICA BEERSTACK</h4>
+              <p class="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-6 italic">Ações Rápidas de Terminal</p>
+              <div class="space-y-3">
+                <button onclick="startScanner()" class="w-full flex items-center gap-3 text-[11px] font-black bg-indigo-600 hover:bg-indigo-500 p-4 rounded-2xl border border-white/20 active:scale-[0.98] transition-transform">
+                  <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+                  </div>
+                  ESCANEAR BARRIL (SAÍDA)
+                </button>
+                <button onclick="openSaleModal()" class="w-full flex items-center gap-3 text-[11px] font-black bg-white/5 hover:bg-white/10 p-4 rounded-2xl border border-white/10 active:scale-[0.98] transition-transform">
+                  <div class="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </div>
+                  NOVA VENDA MANUAL
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInventory(inventory) {
+      const filtered = inventory.filter(i => String(i['BARRIL'] || '').toLowerCase().includes(searchQuery.toLowerCase()));
+      return `
+        <div class="space-y-6 pb-24 animate-slide-in">
+          <div class="bg-white p-4 rounded-3xl border border-slate-200 sticky top-0 z-10 shadow-lg flex gap-2">
+            <div class="relative flex-1">
+              <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" placeholder="Procurar ID Patrimônio..." class="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl outline-none text-base font-black tracking-tight" value="${searchQuery}" onkeyup="searchQuery = this.value; renderApp();">
+            </div>
+            <button onclick="startScanner()" class="w-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center active:scale-95">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            ${filtered.map(item => `
+              <div class="bg-white p-5 rounded-[2rem] border border-slate-100 flex items-center justify-between shadow-sm">
+                <div class="min-w-0 flex-1">
+                  <p class="font-black text-slate-900 text-xl tracking-tighter uppercase">${item['BARRIL']}</p>
+                  <div class="flex gap-2">
+                    <span class="text-[10px] font-black bg-indigo-50 text-indigo-600 px-2.5 py-0.5 rounded-full uppercase border border-indigo-100 italic">${item['TAMANHO'] || '30L'}</span>
+                    <span class="text-[10px] font-black bg-slate-50 text-slate-400 px-2.5 py-0.5 rounded-full uppercase border border-slate-100">${item['TIPO'] || 'PILSEN'}</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <p class="text-[9px] font-black text-slate-300 uppercase italic">OK</p>
+                  <p class="text-xs font-black text-emerald-600 uppercase">Patrimônio</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSales() {
+      return `
+        <div class="space-y-6 pb-24 animate-slide-in">
+          <div class="flex items-center justify-between px-2">
+            <h2 class="text-2xl font-black text-slate-900 tracking-tighter italic uppercase">Histórico de Saídas</h2>
+            <button onclick="openSaleModal()" class="bg-indigo-600 text-white p-4 rounded-2xl shadow-lg active:scale-90 transition-transform">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 gap-4">
+            ${sales.map((sale, i) => `
+              <div class="bg-white p-7 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-slate-50 px-3 py-1.5 rounded-full">#${1000 + i}</span>
+                  <span class="px-3 py-1.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-600 italic uppercase">Entregue</span>
+                </div>
+                <div>
+                  <p class="text-[11px] font-black text-indigo-600 uppercase flex items-center gap-1.5 mb-2">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    ${sale['CLIENTE'] || 'Final'}
+                  </p>
+                  <p class="text-xl font-black text-slate-900 tracking-tighter italic uppercase">${sale['PRODUTO']} <span class="text-slate-300">[${sale['BARRIL']}]</span></p>
+                </div>
+                <div class="flex items-center justify-between pt-4 border-t border-slate-50">
+                  <span class="text-[10px] text-slate-400 font-black uppercase tracking-widest">${sale['DATA'] || '---'}</span>
+                  <span class="text-xl font-black text-slate-900 tracking-tighter italic">R$ ${sale['TOTAL'] || '0,00'}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStatCard(label, value, color, position, iconSvg, module) {
+      const colors = {
+        indigo: 'text-indigo-600 bg-indigo-50 border-indigo-100',
+        emerald: 'text-emerald-600 bg-emerald-50 border-emerald-100',
+        slate: 'text-slate-600 bg-slate-100 border-slate-200',
+        amber: 'text-amber-600 bg-amber-50 border-amber-100'
+      };
+      const onClick = module ? `activeModule = '${module}'; selectedPosition = null; renderApp();` : `selectedPosition = '${position}'; renderApp();`;
+      return `
+        <div onclick="${onClick}" class="bg-white p-5 rounded-[2rem] border shadow-lg flex flex-col gap-3 active:scale-95 transition-all cursor-pointer group ${colors[color]}">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center bg-white shadow-md border border-inherit group-hover:rotate-12 transition-transform">${iconSvg}</div>
+          <div>
+            <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">${label}</p>
+            <p class="text-2xl font-black text-slate-900 tracking-tighter leading-none italic">${value}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTab(module, label, iconSvg) {
+      const isActive = activeModule === module || (module === 'kegs' && activeModule === 'dashboard');
+      return `
+        <button onclick="activeModule = '${module}'; selectedPosition = null; renderApp();" class="flex flex-col items-center gap-1 transition-all relative ${isActive ? 'text-indigo-600 scale-105' : 'text-slate-300 hover:text-slate-400'}">
+          <div class="transition-all duration-300 ${isActive ? '-translate-y-1' : ''}">${iconSvg}</div>
+          <span class="text-[9px] font-black uppercase tracking-widest transition-opacity ${isActive ? 'opacity-100' : 'opacity-60'}">${label}</span>
+          ${isActive ? '<div class="absolute -bottom-2 w-1 h-1 bg-indigo-600 rounded-full"></div>' : ''}
+        </button>
+      `;
+    }
+
+    // ===== FUNÇÕES DE AÇÃO =====
+    async function handleFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      
+      state = 'analyzing';
+      render();
+      
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const allSheetsData = {};
+        
+        workbook.SheetNames.forEach(name => {
+          const sheet = workbook.Sheets[name];
+          const norm = name.toUpperCase().trim();
+          if (norm.includes('CONTROLE')) allSheetsData['CONTROLE'] = processBrewerySheet(sheet);
+          else if (norm.includes('CAMERA') || norm.includes('FRIA')) allSheetsData['CAMERA FRIA'] = processBrewerySheet(sheet);
+          else if (norm.includes('GAIOLA') || norm.includes('RETORNO')) allSheetsData['GAIOLA'] = processBrewerySheet(sheet);
+          else if (norm.includes('FABRICA')) allSheetsData['RETORNO FABRICA'] = processBrewerySheet(sheet);
+          else allSheetsData[name] = XLSX.utils.sheet_to_json(sheet);
+        });
+
+        if (Object.keys(allSheetsData).length === 0) throw new Error('Arquivo não reconhecido.');
+        
+        await db.collection('brewery').doc('inventory').set({
+          sheets: allSheetsData,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: currentUser
+        });
+
+        multiData = allSheetsData;
+        state = 'ready';
+        setupListeners();
+        render();
+        
+      } catch (err) {
+        console.error('Erro:', err);
+        alert('Erro ao processar: ' + err.message);
+        state = 'upload';
+        render();
+      }
+    }
+
+    async function loadDemoData() {
+      state = 'analyzing';
+      render();
+      
+      const demoData = {
+        'CONTROLE': [{ BARRIL: 'BA160', TAMANHO: '30L', TIPO: 'RED', DATA: '04.12' }],
+        'CAMERA FRIA': [
+          { BARRIL: 'BA183', TAMANHO: '30L', TIPO: 'PILSEN', DATA: '29.07' },
+          { BARRIL: 'BA856', TAMANHO: '50L', TIPO: 'WEISS', DATA: '29.07' }
+        ],
+        'GAIOLA': [{ BARRIL: 'BA172', CLIENTE: 'Bar do Zé', TAMANHO: '30L', TIPO: 'PILSEN' }],
+        'RETORNO FABRICA': [{ BARRIL: 'BA629', TAMANHO: '50L', TIPO: 'PILSEN' }]
+      };
+      
+      try {
+        await db.collection('brewery').doc('inventory').set({
+          sheets: demoData,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        
+        multiData = demoData;
+        state = 'ready';
+        setupListeners();
+        render();
+      } catch (err) {
+        alert('Erro ao salvar demo: ' + err.message);
+        state = 'upload';
+        render();
+      }
+    }
+
+    function enterWithoutUpload() {
+      db.collection('brewery').doc('inventory').get().then((doc) => {
+        if (doc.exists) {
+          multiData = doc.data().sheets || {};
+          state = 'ready';
+          setupListeners();
+          render();
+        } else {
+          alert('Nenhum dado encontrado. Importe uma planilha primeiro.');
+        }
+      }).catch((err) => {
+        alert('Erro ao conectar: ' + err.message);
+      });
+    }
+
+    function setupListeners() {
+      db.collection('brewery').doc('inventory').onSnapshot((doc) => {
+        if (doc.exists && state === 'ready') {
+          multiData = doc.data().sheets || {};
+          renderApp();
+        }
+      });
+      
+      db.collection('sales').orderBy('timestamp', 'desc').onSnapshot((snapshot) => {
+        sales = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (state === 'ready') renderApp();
+      });
+    }
+
+    function goHome() {
+      activeModule = 'dashboard';
+      selectedPosition = null;
+      renderApp();
+    }
+
+    function openSaleModal() {
+      isAddingSale = true;
+      const modal = document.createElement('div');
+      modal.id = 'saleModal';
+      modal.className = 'fixed inset-0 z-[100] bg-white animate-slide-in flex flex-col';
+      modal.innerHTML = `
+        <header class="p-6 flex items-center justify-between border-b border-slate-100 shrink-0">
+          <h2 class="text-2xl font-black italic uppercase tracking-tighter">SAÍDA <span class="text-indigo-600">INTELIGENTE</span></h2>
+          <button onclick="closeSaleModal()" class="w-12 h-12 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-center">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </header>
+        <div class="p-6 space-y-6 flex-1 overflow-y-auto bg-slate-50/50">
+          <div class="space-y-3">
+            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-4">1. ID do Barril (Câmara Fria)</label>
+            <div class="flex gap-2">
+              <input type="text" id="kegInput" placeholder="Ex: BA123" class="flex-1 p-5 bg-white border border-slate-200 rounded-[2rem] outline-none font-black text-xl uppercase shadow-sm" oninput="checkKeg(this.value)">
+              <button onclick="startScanner()" class="w-16 bg-indigo-600 text-white rounded-[2rem] flex items-center justify-center shadow-lg active:scale-90 transition-transform">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+              </button>
+            </div>
+            <div id="kegFound" class="hidden mx-2 bg-emerald-600 p-4 rounded-2xl text-white flex items-center justify-between shadow-lg">
+              <div class="flex items-center gap-3">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                <div class="leading-none">
+                  <p class="font-black text-[10px] uppercase tracking-widest mb-1 opacity-80">Encontrado</p>
+                  <p id="kegDetails" class="font-bold text-lg"></p>
                 </div>
               </div>
             </div>
           </div>
-        `;
-      } else if (activeModule === 'inventory') {
-        const filtered = inventory.filter(i => String(i['BARRIL'] || '').toLowerCase().includes(searchQuery.toLowerCase()));
-        content = `
-          <div class="space-y-6 pb-24 animate-slide-in">
-            <div class="bg-white p-4 rounded-3xl border border-slate-200 sticky top-0 z-10 shadow-lg flex gap-2">
-              <div
+          
+          <div class="space-y-2">
+            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-4">2. Cliente / Destino</label>
+            <input type="text" id="customerInput" placeholder="Nome do Cliente..." class="w-full p-5 bg-white border border-slate-200 rounded-[2rem] outline-none font-bold text-lg shadow-sm" oninput="checkCanConfirm()">
+          </div>
+        </div>
+        <div class="p-6 border-t border-slate-100 bg-white shrink-0">
+          <button onclick="confirmSale()" id="confirmBtn" disabled class="w-full p-6 rounded-[2rem] font-black text-xl tracking-tighter flex items-center justify-center gap-4 bg-slate-100 text-slate-300 cursor-not-allowed transition-all">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+            CONFIRMAR
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    function closeSaleModal() {
+      const modal = $('saleModal');
+      if (modal) modal.remove();
+      isAddingSale = false;
+      saleKegID = '';
+      saleCustomer = '';
+      foundKeg = null;
+    }
+
+    function checkKeg(value) {
+      saleKegID = value.toUpperCase();
+      const coldRoom = multiData['CAMERA FRIA'] || [];
+      foundKeg = coldRoom.find(k => k['BARRIL'] === saleKegID);
+      
+      const foundDiv = $('kegFound');
+      const details = $('kegDetails');
+      
+      if (foundKeg) {
+        foundDiv.classList.remove('hidden');
+        details.textContent = foundKeg['TAMANHO'] + ' - ' + foundKeg['TIPO'];
+        checkCanConfirm();
+      } else {
+        foundDiv.classList.add('hidden');
+        checkCanConfirm();
+      }
+    }
+
+    function checkCanConfirm() {
+      const customer = $('customerInput')?.value || '';
+      const confirmBtn = $('confirmBtn');
+      if (foundKeg && customer) {
+        confirmBtn.disabled = false;
+        confirmBtn.className = 'w-full p-6 rounded-[2rem] font-black text-xl tracking-tighter flex items-center justify-center gap-4 bg-slate-900 text-white shadow-xl active:scale-95 hover:bg-slate-800 transition-all';
+      } else {
+        confirmBtn.disabled = true;
+        confirmBtn.className = 'w-full p-6 rounded-[2rem] font-black text-xl tracking-tighter flex items-center justify-center gap-4 bg-slate-100 text-slate-300 cursor-not-allowed transition-all';
+      }
+    }
+
+    async function confirmSale() {
+      if (!foundKeg) return;
+      saleCustomer = $('customerInput').value;
+      
+      const saleData = {
+        BARRIL: saleKegID,
+        PRODUTO: foundKeg['TIPO'],
+        TAMANHO: foundKeg['TAMANHO'],
+        CLIENTE: saleCustomer,
+        DATA: new Date().toLocaleDateString('pt-BR'),
+        TOTAL: '150,00',
+        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+        vendedor: currentUser
+      };
+      
+      try {
+        await db.collection('sales').add(saleData);
+        
+        const updatedColdRoom = (multiData['CAMERA FRIA'] || []).filter(k => k['BARRIL'] !== saleKegID);
+        await db.collection('brewery').doc('inventory').update({
+          'sheets.CAMERA FRIA': updatedColdRoom
+        });
+        
+        closeSaleModal();
+        alert('✅ Venda registrada! Todos os dispositivos foram atualizados.');
+      } catch (err) {
+        alert('Erro ao salvar venda: ' + err.message);
+      }
+    }
+
+    async function startScanner() {
+      isScanning = true;
+      const scanner = document.createElement('div');
+      scanner.id = 'scanner';
+      scanner.className = 'fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6 text-white';
+      scanner.innerHTML = `
+        <div class="absolute top-10 right-10 z-[110]">
+          <button onclick="stopScanner()" class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-md">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="relative w-full aspect-[3/4] max-w-xs rounded-[2rem] overflow-hidden border-4 border-indigo-500 shadow-2xl shadow-indigo-500/50">
+          <video id="video" autoplay playsinline class="w-full h-full object-cover"></video>
+          <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 border-2 border-indigo-400 rounded-3xl opacity-50 animate-pulse"></div>
+            <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-indigo-500 shadow-[0_0_15px_rgba(79,70,229,1)] animate-bounce"></div>
+          </div>
+        </div>
+        <button onclick="simulateScan()" class="mt-8 bg-indigo-600 text-white px-8 py-4 rounded-3xl font-black text-sm active:scale-95 transition-transform uppercase tracking-wider">Simular Leitura QR</button>
+      `;
+      document.body.appendChild(scanner);
+      
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        $('video').srcObject = stream;
+      } catch (err) {
+        alert('Permita o acesso à câmera nas configurações do navegador.');
+      }
+    }
+
+    function stopScanner() {
+      const video = $('video');
+      if (video && video.srcObject) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+      }
+      const scanner = $('scanner');
+      if (scanner) scanner.remove();
+      isScanning = false;
+    }
+
+    function simulateScan() {
+      const mockId = 'BA' + Math.floor(100 + Math.random() * 900);
+      stopScanner();
+      if (isAddingSale) {
+        $('kegInput').value = mockId;
+        checkKeg(mockId);
+      } else {
+        alert('Barril ' + mockId + ' escaneado!');
+      }
+    }
+
+    function toggleMenu() {
+      const action = confirm('Sair e limpar dados locais?');
+      if (action) {
+        state = 'upload';
+        multiData = {};
+        sales = [];
+        render();
+      }
+    }
+
+    // Inicializa
+    render();
+  </script>
+</body>
+</html>
